@@ -1,18 +1,4 @@
-library(R6)
-library(readxl)
-library(RPostgres)
-library(gtools)
-library(lubridate)
-library(stringr)
-library(zoo)
-library(tidyverse)
-library(dplyr)
-
-
-#' @import R6
-
-#' @export
-LOTGenerator <- R6::R6Class(
+LOTGenerator <- R6Class(
   "LOTGenerator",
   
   public = list(
@@ -44,7 +30,7 @@ LOTGenerator <- R6::R6Class(
       # Loop through unique drugs and vocabularies to create a reference
       for (c in unique(df$Drug)) {
         for (d in unique(df$Vocabulary)) {
-          filtered_df <- df %>% filter(Drug == c & Vocabulary == d)
+          filtered_df <- df %>% filter(.data$Drug == c & .data$Vocabulary == d)
           codes <- unique(filtered_df$Code)
           codes <- paste(unlist(codes), collapse = "|")
           
@@ -147,12 +133,12 @@ LOTGenerator <- R6::R6Class(
       dff <-
         read_excel(self$file_path, sheet = "Treatment_Input") %>%
         mutate(
-          Name = toupper(upd_name),
+          Name = toupper(.data$upd_name),
           grace_period = case_when(
-            class == 'IO' ~ days_sup * 4,
-            class == 'Non-IO' ~ days_sup * 2,
-            class == 'PARP' ~ days_sup * 3,
-            class == 'Targeted' ~ days_sup * 4
+            .data$class == 'IO' ~ .data$days_sup * 4,
+            .data$class == 'Non-IO' ~ .data$days_sup * 2,
+            .data$class == 'PARP' ~ .data$days_sup * 3,
+            .data$class == 'Targeted' ~ .data$days_sup * 4
           )
         ) %>%
         inner_join(drug_reference, by = 'Name')
@@ -162,14 +148,14 @@ LOTGenerator <- R6::R6Class(
       dff <- dff %>%
         inner_join(
           dfff %>% select(
-            database,
-            Table,
-            Start,
-            End,
-            Vocabulary,
-            days_sup_avl,
-            col_name,
-            ID
+            "database",
+            "Table",
+            "Start",
+            "End",
+            "Vocabulary",
+            "days_sup_avl",
+            "col_name",
+            "ID"
           ),
           by = 'Vocabulary'
         )
@@ -656,7 +642,7 @@ regimens = function()
     sprintf("DROP TABLE IF EXISTS %s.%s_regimens_b;",
             self$schema,
             self$identifier)
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <- sprintf(
     "CREATE TABLE %s.%s_regimens_b AS (
@@ -699,7 +685,7 @@ regimens = function()
     self$schema,
     self$identifier
   )
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <- sprintf(
     "ALTER TABLE %s.%s_regimens_b
@@ -707,7 +693,7 @@ regimens = function()
     self$schema,
     self$identifier
   )
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <- sprintf(
     "ALTER TABLE %s.%s_regimens_b
@@ -715,7 +701,7 @@ regimens = function()
     self$schema,
     self$identifier
   )
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   
   sql <- sprintf(
@@ -724,13 +710,13 @@ regimens = function()
     self$schema,
     self$identifier
   )
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <-
     sprintf("DROP TABLE IF EXISTS %s.%s_regimens_a;",
             self$schema,
             self$identifier)
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   
   # Part 03 :  Creating Regimens
@@ -738,7 +724,7 @@ regimens = function()
     sprintf("DROP TABLE IF EXISTS %s.%s_regimens_c",
             self$schema,
             self$identifier)
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <- sprintf(
     "CREATE TABLE %s.%s_regimens_c AS (
@@ -797,20 +783,20 @@ regimens = function()
     self$schema,
     self$identifier
   )
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <-
     sprintf("DROP TABLE IF EXISTS %s.%s_regimens_b;",
             self$schema,
             self$identifier)
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
 
   sql <-
     sprintf("DROP TABLE if exists %s.%s_regimens;",
             self$schema,
             self$identifier)
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
 
   
   sql <- sprintf(
@@ -825,13 +811,13 @@ regimens = function()
     self$schema,
     self$identifier
   )
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <-
     sprintf("DROP TABLE if EXISTS %s.%s_regimens_d;",
             self$schema,
             self$identifier)
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
 }
 ,
 
@@ -842,7 +828,7 @@ lines = function()
     sprintf("DROP TABLE if exists %s.%s_lines_a;",
             self$schema,
             self$identifier)
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <- sprintf(
     "CREATE TABLE %s.%s_lines_a
@@ -883,13 +869,13 @@ lines = function()
     self$schema,
     self$identifier
   )
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <-
     sprintf("DROP TABLE if exists %s.%s_lines_b;",
             self$schema,
             self$identifier)
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <- sprintf(
     "CREATE TABLE %s.%s_lines_b
@@ -918,19 +904,19 @@ lines = function()
     self$schema,
     self$identifier
   )
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <-
     sprintf("DROP TABLE if exists %s.%s_lines_a;",
             self$schema,
             self$identifier)
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <-
     sprintf("DROP TABLE if exists %s.%s_lines_c;",
             self$schema,
             self$identifier)
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <- sprintf(
     "
@@ -955,19 +941,19 @@ lines = function()
     self$schema,
     self$identifier
   )
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <-
     sprintf("DROP TABLE if exists %s.%s_lines_b;",
             self$schema,
             self$identifier)
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <-
     sprintf("DROP TABLE if exists %s.%s_lines_d;",
             self$schema,
             self$identifier)
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <- sprintf(
     "CREATE TABLE %s.%s_lines_d
@@ -980,19 +966,19 @@ lines = function()
     self$schema,
     self$identifier
   )
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <-
     sprintf("DROP TABLE if exists %s.%s_lines_c;",
             self$schema,
             self$identifier)
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <-
     sprintf("DROP TABLE if exists %s.%s_lines;",
             self$schema,
             self$identifier)
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <- sprintf(
     "CREATE TABLE %s.%s_lines
@@ -1009,13 +995,13 @@ lines = function()
     self$schema,
     self$identifier
   )
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   sql <-
     sprintf("DROP TABLE if exists %s.%s_lines_d;",
             self$schema,
             self$identifier)
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
 }
 ,
@@ -1031,7 +1017,7 @@ setting = function()
     sprintf("DROP TABLE if exists %s.%s_setting_;",
             self$schema,
             self$identifier)
-  dbGetQuery(conn, sql)
+  dbGetQuery(self$conn, sql)
   
   if (Setting_Index != 'N')
   {
@@ -1040,14 +1026,14 @@ setting = function()
       sprintf("DROP TABLE if exists %s.%s_setting_;",
               self$schema,
               self$identifier)
-    dbGetQuery(conn, sql)
+    dbGetQuery(self$conn, sql)
     
     
     sql <-
       sprintf("DROP TABLE if exists %s.%s_setting_a;",
               self$schema,
               self$identifier)
-    dbGetQuery(conn, sql)
+    dbGetQuery(self$conn, sql)
     
     sql <- sprintf(
       "CREATE TABLE %s.%s_setting_
@@ -1064,7 +1050,7 @@ setting = function()
       self$schema,
       self$identifier
     )
-    dbGetQuery(conn, sql)
+    dbGetQuery(self$conn, sql)
     
     
     
@@ -1113,13 +1099,13 @@ setting = function()
       Before_Index,
       After_Index
     )
-    dbGetQuery(conn, sql)
+    dbGetQuery(self$conn, sql)
     
     sql <-
       sprintf("DROP TABLE if exists %s.%s_setting;",
               self$schema,
               self$identifier)
-    dbGetQuery(conn, sql)
+    dbGetQuery(self$conn, sql)
     
     
     
@@ -1141,13 +1127,13 @@ setting = function()
       self$schema,
       self$identifier
     )
-    dbGetQuery(conn, sql)
+    dbGetQuery(self$conn, sql)
     
     sql <-
       sprintf("DROP TABLE if exists %s.%s_setting_a;",
               self$schema,
               self$identifier)
-    dbGetQuery(conn, sql)
+    dbGetQuery(self$conn, sql)
   }
   else
   {
@@ -1157,7 +1143,7 @@ setting = function()
       sprintf("DROP TABLE if exists %s.%s_setting;",
               self$schema,
               self$identifier)
-    dbGetQuery(conn, sql)
+    dbGetQuery(self$conn, sql)
     
     sql <- sprintf(
       "CREATE TABLE %s.%s_setting
@@ -1176,7 +1162,7 @@ setting = function()
       self$identifier
     )
     
-    dbGetQuery(conn, sql)
+    dbGetQuery(self$conn, sql)
     
   }
 },
@@ -1360,7 +1346,7 @@ fix_LOT = function(input_table)
   
   for (c in unique(df$Fix))
   {
-    filtered_df <- df %>% filter(Fix == c)
+    filtered_df <- df %>% filter(.data$Fix == c)
     col <- filtered_df$Column
     regimen_a <- filtered_df$Preceding_Regimen
     regimen_a <- strsplit(regimen_a, split = ',')

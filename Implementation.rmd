@@ -1,75 +1,40 @@
 ---
-title: "Implementation V2"
-author: "Sharath Chandra S"
-date: "2024-10-09"
+title: "Run LOTGenerator in a warehouse"
+author: "Sharath Chandra Shankar"
 output: html_document
 ---
 
-```{r, warning=FALSE}
-library(R6)
-library(readxl)
-library(RPostgres)
-library(gtools)
-library(lubridate)
-library(stringr)
-library(zoo)
-library(tidyverse)
-library(dplyr)
+LOTGenerator uses a study workbook to map longitudinal data and apply treatment rules. The [synthetic example](examples/line-of-therapy.R) is a quick introduction to line assignment using base R.
+
+## Prepare inputs
+
+Provide a DBI connection to an Amazon Redshift environment or a compatible warehouse. Install the relevant DBI driver and set up the connection in your environment. Keep credentials outside the workbook and the repository.
+
+Use a dedicated writable analysis schema. The methods create and replace tables, so use a distinct identifier for each run and review the table names before executing the workflow.
+
+Core workbook tabs include:
+
+- `Code_Input` and `Treatment_Input` for treatment mappings and timing parameters.
+- `Database` for source table and field mappings.
+- `Cohort` for cohort and setting configuration, and `Fix_LOT` for optional line adjustments. Check the `read_excel()` calls in [the implementation](R/LOTGenerator.R) for the exact sheet names and required columns for each stage you use.
+
+## Run the workflow
+
+Install the package with `R CMD INSTALL .` from the repository root after installing the dependencies in `DESCRIPTION`. In R, pass your DBI connection and paths:
+
+```{r, eval=FALSE}
+lot <- LOTAutomater::LOTGenerator$new(
+  conn = conn,
+  schema = "analysis_scratch",
+  file_path = "path/to/study_configuration.xlsx",
+  identifier = "study01"
+)
+
+lot$generate_data()
+lot$episodes()
+lot$regimens()
+lot$lines()
+lot$setting()
 ```
 
-# Connection To he Database
-```{r, warning=FALSE, message=FALSE}
-conn <- DBI::dbConnect(RPostgres::Postgres(),
-                      dbname = 'rwe',host = "_____________________________________________",
-                      port = "_______________________",
-                      user = "_______________________",
-                      password = "_______________________")
-
-knitr::opts_chunk$set(connection = "conn")
-
-
-package_path <- "______________________________"
-
-remove.packages("LOTGenerator")  
-devtools::document(package_path)
-devtools::build(package_path)
-devtools::install(package_path)
-```
-
-```{r}
-library(LOTAutomater) 
-```
-
-# Create The Object
-```{r, warning=FALSE, message=FALSE}
-my_lot <- LOTGenerator$new(conn = conn, schema = "______________________", 
-                              file_path = "_____________________",
-                              identifier = 'shara')
-```
-
-# Preparing the Data
-```{r, warning=FALSE, message=FALSE}
-my_lot$generate_data()
-```
-# Create Therapy Episodes
-```{r, warning=FALSE, message=FALSE}
-my_lot$episodes()
-```
-# Create Therapy Regimens
-```{r, warning=FALSE, message=FALSE}
-my_lot$regimens()
-```
-# Create Therapy lines
-```{r, warning=FALSE, message=FALSE}
-my_lot$lines()
-```
-
-# Add Line Setting & Seq
-```{r, warning=FALSE, message=FALSE}
-my_lot$setting()
-```
-
-# Fix Your LOT
-```{r, warning=FALSE, message=FALSE}
-my_lot$fix_LOT(input_table = 'shara_setting')
-```
+Inspect records at each stage before running workbook-driven adjustments such as `lot$fix_LOT(input_table = "study01_setting")`. Review examples of combination regimens, interruptions, and regimen changes against a prespecified study definition.

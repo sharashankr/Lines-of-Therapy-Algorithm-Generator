@@ -1,50 +1,37 @@
 # LOTGenerator
 
-**LOTGenerator** is a package designed to efficiently generate **Line of Therapy (LOT) data** for any dataset or indication using a streamlined three-step process.
+**An R and SQL workflow for deriving oncology lines of therapy from longitudinal treatment records.**
 
-## 📌 Features
-- **Secure & Scalable**: Processes large datasets (millions of records) using **Amazon Redshift**, ensuring high performance.
-- **Flexible Workflow**: Start at any step based on available data.
-- **Patient Data Security**: No patient data is stored in system memory.
+A line of therapy is a course of treatment identified using a study's rules about regimens, switches, and interruptions. In observational research, the same treatment history can produce different line assignments under different definitions. Those assignments can change who enters a second-line cohort and the denominators used to describe treatment patterns.
 
-## 🔄 Process Overview
+## Try it in R in five minutes
 
-### 1️⃣ Input Excel File
-- Populate key parameters in the provided Excel file.
-- This file guides **LOT generation** but **excludes patient data** for confidentiality.
+Open [the synthetic example](examples/line-of-therapy.R) in RStudio and run it, or run this command from a copy of the repository:
 
-### 2️⃣ Data Processing
-- The package reads the Excel file and applies logic to generate LOT data.
+```sh
+Rscript examples/line-of-therapy.R
+```
 
-### 3️⃣ Post-Processing Adjustments
-- Users can refine the output using built-in methods.
-- Ensures structured, high-quality LOT data.
+The example uses five fictional treatment records and runs in base R. It starts a new line when a patient's regimen changes or when the gap since their previous treatment exceeds a specified threshold.
 
-## 🛠️ How It Works
-1. Install the package:
-   ```bash
-   pip install LOTGenerator
-   ```
-2. Prepare the input Excel file following the predefined format.
-3. Run the generator:
-   ```python
-   from LOTGenerator import process_lot
+| Allowed gap | P01 last line | P02 last line | Patients reaching line two |
+| ---: | ---: | ---: | ---: |
+| 42 days | 2 | 2 | 2 of 2 |
+| 60 days | 2 | 1 | 1 of 2 |
 
-   process_lot("input_file.xlsx")
-   ```
-4. Retrieve and analyze the generated LOT data.
+**Try this in class.** Before running the code, predict which patient's line changes when the threshold goes from 42 to 60 days. Then explain how this changes the cohort and name one reason a gap in records might occur even if a patient continued treatment.
 
-## ⚡ Scalability & Security
-- All computations occur within **Amazon Redshift** for efficient handling of large datasets.
-- No patient data is loaded into system memory, ensuring compliance with data security standards.
+The example isolates a single definition so students can trace it by hand. The warehouse workflow below also maps source records, creates treatment episodes, builds combination regimens, and applies setting and line adjustments.
 
-## 🔄 Flexible Workflow
-- The process is **not strictly linear**—start at any step based on available data.
-- If **treatment episode data exists**, you can **skip earlier steps** and begin directly from regimen assignment.
-- Maintaining the correct **table structure and naming conventions** ensures seamless integration without reprocessing prior steps.
+## Warehouse workflow
 
-## 📜 Summary
-LOTGenerator provides a **secure, scalable, and flexible** solution for **LOT data generation**, optimized for large, complex datasets while ensuring **patient data security**. **Amazon Redshift** enables **high-performance processing** throughout the workflow.
+| Stage | What it does |
+| --- | --- |
+| Source mapping | Uses workbook rules to map source codes and descriptions to treatment records. |
+| Episodes | Groups treatment records into episodes using the configured timing rules. |
+| Regimens | Combines treatment episodes into regimens. |
+| Lines and setting | Derives line numbers and settings, with optional workbook-driven adjustments. |
 
----
-📌 **Need Help?** Open an issue or reach out to the maintainers.
+The repository installs as the R package `LOTAutomater` and exports the `LOTGenerator` R6 class. With package dependencies installed, run `R CMD INSTALL .` from the repository root. See [the warehouse walkthrough](Implementation.rmd) for the R calls and workbook tabs.
+
+The warehouse workflow requires a compatible database, mapped source tables, and a writable scratch schema. It creates and replaces intermediate and output tables. Review cohort rules and check derived lines against known patient timelines before relying on the output for a study.
